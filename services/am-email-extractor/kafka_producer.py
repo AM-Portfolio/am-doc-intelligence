@@ -4,9 +4,25 @@ import logging
 from datetime import datetime
 from kafka import KafkaProducer
 
+def resolve_kafka_bootstrap(env=None) -> str:
+    """Broker portfolio consumes. Vault KAFKA_BOOTSTRAP_SERVERS can still be kafka-dig
+    while Helm already set SPRING_/PROJ_ to kafka-dev.asrax.in:9094.
+    """
+    source = env if env is not None else os.environ
+    for key in (
+        "SPRING_KAFKA_BOOTSTRAP_SERVERS",
+        "PROJ_KAFKA_BOOTSTRAP_SERVERS",
+        "KAFKA_BOOTSTRAP_SERVERS",
+    ):
+        value = (source.get(key) or "").strip()
+        if value:
+            return value
+    return "localhost:9092"
+
+
 class NotificationProducer:
     def __init__(self):
-        self.bootstrap_servers = os.environ.get('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
+        self.bootstrap_servers = resolve_kafka_bootstrap()
         self.topic = os.environ.get('KAFKA_TOPIC', 'am-portfolio')
         self.producer = None
         self._setup_producer()
