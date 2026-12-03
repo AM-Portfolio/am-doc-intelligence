@@ -146,9 +146,7 @@ def publish_and_observe(
         password=password,
         jwt_claims=jwt_claims,
     )
-    broker_addr = os.environ.get('KAFKA_BOOTSTRAP_SERVERS') or os.environ.get(
-        'SPRING_KAFKA_BOOTSTRAP_SERVERS', 'unknown'
-    )
+    broker_addr = kafka_producer.resolve_kafka_bootstrap()
     logger.info(
         "extract_publish broker=%s db=%s holdings_count=%s mongo_id=%s kafka_ok=%s identity_match=%s kafka_bootstrap=%s",
         broker,
