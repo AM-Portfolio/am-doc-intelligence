@@ -831,6 +831,13 @@ def extract_from_upload(broker):
         
         file = request.files['file']
         password = request.form.get('password', '').strip()
+        import_id = None
+        if broker == 'cdsl':
+            supplied_id = request.form.get('import_id')
+            try:
+                import_id = str(uuid.UUID(supplied_id)) if supplied_id else str(uuid.uuid4())
+            except ValueError:
+                return jsonify(ExtractErrorResponse(error='Invalid import ID').to_dict()), 400
         
         if file.filename == '':
             return jsonify(ExtractErrorResponse(error='No file selected').to_dict()), 400
@@ -873,12 +880,10 @@ def extract_from_upload(broker):
             # response and the multi-book Kafka fan-out.
             pwd = password if password else None
             parsed_document = None
-            import_id = None
             if broker == 'cdsl':
                 from brokers.cdsl.extractor import extract_document
                 parsed_document = extract_document(tmp_path, pwd)
                 holdings = parsed_document.flat_holdings_legacy()
-                import_id = str(uuid.uuid4())
             else:
                 holdings = extract_broker_holdings(broker, tmp_path, pwd)
 
