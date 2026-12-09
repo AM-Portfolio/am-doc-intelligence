@@ -72,6 +72,14 @@ components:
           type: object
         db_id:
           type: string
+        identity_match:
+          type: string
+          nullable: true
+        import_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Present for CDSL uploads; use it to poll portfolio import progress.
     ProbeResponse:
       type: object
       properties:
@@ -341,6 +349,7 @@ paths:
       description: |
         For CDSL/NPS encrypted PDFs, password is required (CDSL uses PAN).
         Missing password on encrypted PDF returns 400 with code PASSWORD_REQUIRED.
+        CDSL success responses include import_id for portfolio status polling.
       security:
         - bearerAuth: []
       parameters:

@@ -20,6 +20,8 @@ def publish_extract_to_kafka(
     file_path=None,
     password=None,
     jwt_claims=None,
+    import_id=None,
+    parsed_document=None,
 ):
     """
     Single holdings event for legacy brokers; CDSL/NPS fan-out on same am-portfolio topic.
@@ -40,7 +42,7 @@ def publish_extract_to_kafka(
         from brokers.cdsl.extractor import extract_document
         from brokers.cdsl.fanout import fanout_messages
 
-        doc = extract_document(file_path, password)
+        doc = parsed_document or extract_document(file_path, password)
         holder_email, holder_name, holder_pan = cas_holder_from_doc(doc)
         identity_match = resolve_identity_match(
             profile_email=profile_email,
@@ -64,6 +66,7 @@ def publish_extract_to_kafka(
             holder_name=holder_name,
             holder_email=holder_email,
             holder_pan=holder_pan,
+            import_id=import_id,
         )
         ok = True
         for msg in messages:
@@ -132,6 +135,8 @@ def publish_and_observe(
     password=None,
     jwt_claims=None,
     mongo_db=None,
+    import_id=None,
+    parsed_document=None,
 ):
     """Publish extract to Kafka and emit structured observability logs."""
     kafka_ok, identity_match = publish_extract_to_kafka(
@@ -145,6 +150,8 @@ def publish_and_observe(
         file_path=file_path,
         password=password,
         jwt_claims=jwt_claims,
+        import_id=import_id,
+        parsed_document=parsed_document,
     )
     broker_addr = os.environ.get('KAFKA_BOOTSTRAP_SERVERS') or os.environ.get(
         'SPRING_KAFKA_BOOTSTRAP_SERVERS', 'unknown'

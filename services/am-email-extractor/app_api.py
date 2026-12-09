@@ -14,6 +14,7 @@ import database
 import kafka_producer
 import logging
 import sys
+import uuid
 from pathlib import Path
 from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 
@@ -868,9 +869,18 @@ def extract_from_upload(broker):
                         code='PASSWORD_REQUIRED',
                     ).to_dict()), 400
 
-            # Extract holdings
+            # Parse CDSL only once; the same typed document drives the legacy
+            # response and the multi-book Kafka fan-out.
             pwd = password if password else None
-            holdings = extract_broker_holdings(broker, tmp_path, pwd)
+            parsed_document = None
+            import_id = None
+            if broker == 'cdsl':
+                from brokers.cdsl.extractor import extract_document
+                parsed_document = extract_document(tmp_path, pwd)
+                holdings = parsed_document.flat_holdings_legacy()
+                import_id = str(uuid.uuid4())
+            else:
+                holdings = extract_broker_holdings(broker, tmp_path, pwd)
 
             if not holdings:
                 os.unlink(tmp_path)
@@ -903,6 +913,8 @@ def extract_from_upload(broker):
                 password=pwd if broker in ("cdsl", "nps") else None,
                 jwt_claims=jwt_claims,
                 mongo_db=db_helper.db_name,
+                import_id=import_id,
+                parsed_document=parsed_document,
             )
             
             # Clean up
@@ -917,6 +929,7 @@ def extract_from_upload(broker):
                     count=len(holdings),
                     db_id=doc_id,
                     identity_match=identity_match,
+                    import_id=import_id,
                 ).to_dict()), 502
             
             return jsonify(ExtractSuccessResponse(
@@ -925,6 +938,7 @@ def extract_from_upload(broker):
                 holdings=holdings,
                 db_id=doc_id,
                 identity_match=identity_match,
+                import_id=import_id,
             ).to_dict())
             
         except Exception as e:

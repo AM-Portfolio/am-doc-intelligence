@@ -40,6 +40,7 @@ class ExtractSuccessResponse:
     identity_match: Optional[str]
     metadata: Optional[dict[str, Any]] = None
     success: bool = True
+    import_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -52,6 +53,8 @@ class ExtractSuccessResponse:
         }
         if self.metadata is not None:
             out['metadata'] = self.metadata
+        if self.import_id is not None:
+            out['import_id'] = self.import_id
         return out
 
 
@@ -64,6 +67,7 @@ class ExtractErrorResponse:
     count: Optional[int] = None
     db_id: Optional[str] = None
     identity_match: Optional[str] = None
+    import_id: Optional[str] = None
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {'error': self.error}
@@ -79,4 +83,6 @@ class ExtractErrorResponse:
             out['db_id'] = self.db_id
         if self.identity_match is not None:
             out['identity_match'] = self.identity_match
+        if self.import_id is not None:
+            out['import_id'] = self.import_id
         return out
