@@ -235,6 +235,12 @@ def test_extract_and_fanout_from_snippet():
         for row in cas["accountDirectory"]
     )
     assert any(row.get("nomineeRegistered") is False for row in cas["accountDirectory"])
+    expected = sum(1 for message in msgs if message.get("eventType") != "CAS_DOCUMENT")
+    import_ids = {message.get("importId") for message in msgs}
+    assert len(import_ids) == 1
+    assert None not in import_ids
+    assert all(message.get("importExpectedPortfolioCount") == expected for message in msgs)
+    assert all(message.get("importRequiresCasDocument") is True for message in msgs)
 
 
 def test_txn_mf_layout_without_direct_token():
