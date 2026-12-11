@@ -26,6 +26,7 @@ def fanout_messages(
     holder_name: str | None = None,
     holder_email: str | None = None,
     holder_pan: str | None = None,
+    import_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Return Kafka-ready dicts: named demat books, MF book, CDSL residual/clear, CAS envelope."""
     as_of = as_of_date or doc.as_of_date
@@ -136,4 +137,10 @@ def fanout_messages(
             **id_kw,
         )
     )
+    import_id = import_id or str(uuid4())
+    expected_portfolios = sum(1 for message in messages if message.get("eventType") != "CAS_DOCUMENT")
+    for message in messages:
+        message["importId"] = import_id
+        message["importExpectedPortfolioCount"] = expected_portfolios
+        message["importRequiresCasDocument"] = True
     return messages
